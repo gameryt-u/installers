@@ -1,0 +1,2348 @@
+#!/bin/bash
+
+# ========================================================
+# TITANCLOUD MEGA INSTALLER v3.1
+# Complete System Management Suite with 160+ Features
+# ========================================================
+
+# Run as root
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Please run as root."
+    exit 1
+fi
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+MAGENTA='\033[0;35m'
+CYAN='\033[0;36m'
+WHITE='\033[1;37m'
+NC='\033[0m'
+
+# Rainbow colors function
+rainbow_text() {
+    local text="$1"
+    local colors=('\033[31m' '\033[33m' '\033[32m' '\033[36m' '\033[34m' '\033[35m')
+    local color_index=0
+    for (( i=0; i<${#text}; i++ )); do
+        echo -ne "${colors[color_index]}${text:$i:1}"
+        color_index=$(( (color_index + 1) % ${#colors[@]} ))
+    done
+    echo -e '\033[0m'
+}
+
+# TitanCloud Banner
+rainbow_banner() {
+    clear
+    echo -e "\e[1;36m"
+    echo "████████╗██╗████████╗ █████╗ ███╗   ██╗"
+    echo "╚══██╔══╝██║╚══██╔══╝██╔══██╗████╗  ██║"
+    echo "   ██║   ██║   ██║   ███████║██╔██╗ ██║"
+    echo "   ██║   ██║   ██║   ██╔══██║██║╚██╗██║"
+    echo "   ██║   ██║   ██║   ██║  ██║██║ ╚████║"
+    echo "   ╚═╝   ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝"
+    echo -e "\e[1;34m"
+    echo "██████╗██╗      ██████╗ ██╗   ██╗██████╗"
+    echo "╚════██╗██║     ██╔═══██╗██║   ██║██╔══██╗"
+    echo " █████╔╝██║     ██║   ██║██║   ██║██║  ██║"
+    echo "██╔═══╝ ██║     ██║   ██║██║   ██║██║  ██║"
+    echo "███████╗███████╗╚██████╔╝╚██████╔╝██████╔╝"
+    echo "╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═════╝"
+    echo -e "\e[1;96m"
+    echo "        TitanCloud Installer v3.1 (Mega Edition)"
+    echo "          160+ Features • VPS • Hosting • Security"
+    echo -e "\e[0m"
+}
+
+# ========================================================
+# SYSTEM & PERFORMANCE TOOLS (51-60)
+# ========================================================
+
+system_performance_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;36m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          ⚡ SYSTEM & PERFORMANCE TOOLS (51-60)               ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[51]\e[0m SYSTEM MONITOR (BPYTOP/GLANCES)"
+        echo -e "  \e[1;33m[52]\e[0m DISK BENCHMARK (FIO)"
+        echo -e "  \e[1;34m[53]\e[0m NETWORK BENCHMARK (IPERF3)"
+        echo -e "  \e[1;35m[54]\e[0m PROCESS MANAGER (SUPERVISOR)"
+        echo -e "  \e[1;36m[55]\e[0m SYSTEMD SERVICE CREATOR"
+        echo -e "  \e[1;31m[56]\e[0m RESOURCE LIMIT CONFIGURATOR"
+        echo -e "  \e[1;32m[57]\e[0m KERNEL PARAMETER TUNER"
+        echo -e "  \e[1;33m[58]\e[0m SWAP MANAGEMENT"
+        echo -e "  \e[1;34m[59]\e[0m ZRAM CONFIGURATOR"
+        echo -e "  \e[1;35m[60]\e[0m IRQ BALANCING"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-60]: " choice
+        
+        case $choice in
+            51)
+                echo "Installing System Monitor..."
+                apt update && apt install -y btop glances
+                echo "Installed! Run 'btop' or 'glances' to start monitoring."
+                read -rp "Press Enter to continue..."
+                ;;
+            52)
+                echo "Installing Disk Benchmark (FIO)..."
+                apt update && apt install -y fio
+                echo "Running disk benchmark..."
+                fio --randrepeat=1 --ioengine=libaio --direct=1 --gtod_reduce=1 --name=test --bs=4k --iodepth=64 --size=1G --readwrite=randrw --rwmixread=75
+                read -rp "Press Enter to continue..."
+                ;;
+            53)
+                echo "Installing Network Benchmark (IPERF3)..."
+                apt update && apt install -y iperf3
+                echo "Running network benchmark..."
+                read -rp "Enter server IP (or leave blank to run as server): " server_ip
+                if [ -z "$server_ip" ]; then
+                    iperf3 -s
+                else
+                    iperf3 -c "$server_ip"
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            54)
+                echo "Installing Process Manager (Supervisor)..."
+                apt update && apt install -y supervisor
+                systemctl enable supervisor
+                systemctl start supervisor
+                echo "Supervisor installed and running."
+                read -rp "Press Enter to continue..."
+                ;;
+            55)
+                echo "Systemd Service Creator"
+                read -rp "Enter service name: " service_name
+                read -rp "Enter command to run: " service_cmd
+                read -rp "Enter user to run as (default: root): " service_user
+                [ -z "$service_user" ] && service_user="root"
+                
+                cat > "/etc/systemd/system/${service_name}.service" << EOF
+[Unit]
+Description=${service_name} Service
+After=network.target
+
+[Service]
+Type=simple
+User=${service_user}
+ExecStart=${service_cmd}
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+                systemctl daemon-reload
+                systemctl enable "${service_name}"
+                systemctl start "${service_name}"
+                echo "Service ${service_name} created and started!"
+                read -rp "Press Enter to continue..."
+                ;;
+            56)
+                echo "Resource Limit Configurator"
+                cat > /etc/security/limits.conf << EOF
+* soft nofile 65535
+* hard nofile 65535
+* soft nproc 65535
+* hard nproc 65535
+root soft nofile 65535
+root hard nofile 65535
+EOF
+                echo "Resource limits configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            57)
+                echo "Kernel Parameter Tuner"
+                cat > /etc/sysctl.d/99-performance.conf << EOF
+net.core.rmem_max = 134217728
+net.core.wmem_max = 134217728
+net.ipv4.tcp_rmem = 4096 87380 134217728
+net.ipv4.tcp_wmem = 4096 65536 134217728
+net.ipv4.tcp_congestion_control = bbr
+net.core.default_qdisc = fq
+net.ipv4.tcp_notsent_lowat = 16384
+net.ipv4.tcp_mtu_probing = 1
+net.core.somaxconn = 8192
+net.ipv4.tcp_max_syn_backlog = 8192
+EOF
+                sysctl -p /etc/sysctl.d/99-performance.conf
+                echo "Kernel parameters optimized!"
+                read -rp "Press Enter to continue..."
+                ;;
+            58)
+                echo "Swap Management"
+                echo "1) Create Swap"
+                echo "2) Remove Swap"
+                echo "3) Resize Swap"
+                read -rp "Select option [1-3]: " swap_opt
+                case $swap_opt in
+                    1)
+                        read -rp "Enter swap size in GB: " swap_size
+                        fallocate -l "${swap_size}G" /swapfile
+                        chmod 600 /swapfile
+                        mkswap /swapfile
+                        swapon /swapfile
+                        echo "/swapfile swap swap defaults 0 0" >> /etc/fstab
+                        echo "Swap created!"
+                        ;;
+                    2)
+                        swapoff /swapfile
+                        rm -f /swapfile
+                        sed -i '/swapfile/d' /etc/fstab
+                        echo "Swap removed!"
+                        ;;
+                    3)
+                        swapoff /swapfile
+                        rm -f /swapfile
+                        read -rp "Enter new swap size in GB: " swap_size
+                        fallocate -l "${swap_size}G" /swapfile
+                        chmod 600 /swapfile
+                        mkswap /swapfile
+                        swapon /swapfile
+                        echo "Swap resized!"
+                        ;;
+                esac
+                read -rp "Press Enter to continue..."
+                ;;
+            59)
+                echo "ZRAM Configurator"
+                apt update && apt install -y zram-tools
+                read -rp "Enter ZRAM size in GB (default: 4): " zram_size
+                [ -z "$zram_size" ] && zram_size=4
+                echo "PERCENT=${zram_size}" > /etc/default/zramswap
+                systemctl restart zramswap
+                echo "ZRAM configured with ${zram_size}GB!"
+                read -rp "Press Enter to continue..."
+                ;;
+            60)
+                echo "IRQ Balancing"
+                apt update && apt install -y irqbalance
+                systemctl enable irqbalance
+                systemctl start irqbalance
+                echo "IRQ balancing enabled!"
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# SECURITY & HARDENING (61-70)
+# ========================================================
+
+security_hardening_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;31m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          🔒 SECURITY & HARDENING (61-70)                     ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[61]\e[0m AUTO-SSH HARDENER"
+        echo -e "  \e[1;33m[62]\e[0m MALWARE SCANNER (CLAMAV)"
+        echo -e "  \e[1;34m[63]\e[0m ROOTKIT HUNTER (RKHUNTER)"
+        echo -e "  \e[1;35m[64]\e[0m FILE INTEGRITY MONITOR (AIDE)"
+        echo -e "  \e[1;36m[65]\e[0m SSL/TLS TESTER"
+        echo -e "  \e[1;31m[66]\e[0m AUTOMATED SECURITY UPDATES"
+        echo -e "  \e[1;32m[67]\e[0m PASSWORD POLICY ENFORCER"
+        echo -e "  \e[1;33m[68]\e[0m AUDIT SYSTEM INSTALLER"
+        echo -e "  \e[1;34m[69]\e[0m INTRUSION DETECTION (TRIPWIRE)"
+        echo -e "  \e[1;35m[70]\e[0m CLOUD SECURITY SCANNER (SCAP)"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-70]: " choice
+        
+        case $choice in
+            61)
+                echo "Auto-SSH Hardener"
+                read -rp "Enter new SSH port (default: 2222): " ssh_port
+                [ -z "$ssh_port" ] && ssh_port=2222
+                
+                sed -i "s/#Port 22/Port ${ssh_port}/g" /etc/ssh/sshd_config
+                sed -i 's/PermitRootLogin yes/PermitRootLogin no/g' /etc/ssh/sshd_config
+                sed -i 's/#PasswordAuthentication yes/PasswordAuthentication no/g' /etc/ssh/sshd_config
+                sed -i 's/PasswordAuthentication yes/PasswordAuthentication no/g' /etc/ssh/sshd_config
+                echo "PubkeyAuthentication yes" >> /etc/ssh/sshd_config
+                
+                systemctl restart sshd
+                ufw allow ${ssh_port}/tcp
+                
+                echo "SSH hardened! New port: ${ssh_port}"
+                echo "Root login disabled, password auth disabled"
+                read -rp "Press Enter to continue..."
+                ;;
+            62)
+                echo "Installing Malware Scanner (ClamAV)..."
+                apt update && apt install -y clamav clamav-daemon
+                freshclam
+                systemctl enable clamav-daemon
+                systemctl start clamav-daemon
+                echo "ClamAV installed! Run 'clamscan -r /' to scan"
+                read -rp "Press Enter to continue..."
+                ;;
+            63)
+                echo "Installing Rootkit Hunter..."
+                apt update && apt install -y rkhunter
+                rkhunter --check
+                echo "Rootkit Hunter installed and run!"
+                read -rp "Press Enter to continue..."
+                ;;
+            64)
+                echo "Installing AIDE (File Integrity Monitor)..."
+                apt update && apt install -y aide
+                aideinit
+                mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+                echo "AIDE installed! Initial database created."
+                echo "Run 'aide --check' to verify integrity"
+                read -rp "Press Enter to continue..."
+                ;;
+            65)
+                echo "SSL/TLS Tester"
+                if ! command -v testssl &> /dev/null; then
+                    git clone --depth 1 https://github.com/drwetter/testssl.sh.git /opt/testssl
+                    ln -s /opt/testssl/testssl.sh /usr/local/bin/testssl
+                fi
+                read -rp "Enter domain to test: " domain
+                testssl "$domain"
+                read -rp "Press Enter to continue..."
+                ;;
+            66)
+                echo "Configuring Automated Security Updates..."
+                apt update && apt install -y unattended-upgrades
+                dpkg-reconfigure --priority=low unattended-upgrades
+                echo "Security updates configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            67)
+                echo "Password Policy Enforcer"
+                apt update && apt install -y libpam-pwquality
+                echo "password requisite pam_pwquality.so retry=3 minlen=12 difok=3" >> /etc/pam.d/common-password
+                echo "Password policy enforced! Minimum 12 characters."
+                read -rp "Press Enter to continue..."
+                ;;
+            68)
+                echo "Installing Audit System..."
+                apt update && apt install -y auditd audispd-plugins
+                systemctl enable auditd
+                systemctl start auditd
+                echo "Audit system installed and running!"
+                read -rp "Press Enter to continue..."
+                ;;
+            69)
+                echo "Installing Tripwire..."
+                apt update && apt install -y tripwire
+                tripwire --init
+                echo "Tripwire installed and initialized!"
+                read -rp "Press Enter to continue..."
+                ;;
+            70)
+                echo "Installing SCAP Security Scanner..."
+                apt update && apt install -y openscap-scanner
+                echo "SCAP scanner installed! Run 'oscap' for compliance scanning."
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# BACKUP & DISASTER RECOVERY (71-80)
+# ========================================================
+
+backup_recovery_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;33m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          💾 BACKUP & DISASTER RECOVERY (71-80)               ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[71]\e[0m BACKUP TO S3 (AWS/MinIO)"
+        echo -e "  \e[1;33m[72]\e[0m BACKUP TO GOOGLE DRIVE"
+        echo -e "  \e[1;34m[73]\e[0m BACKUP TO DROPBOX"
+        echo -e "  \e[1;35m[74]\e[0m REMOTE SYNC (RSYNC)"
+        echo -e "  \e[1;36m[75]\e[0m DATABASE BACKUP SCHEDULER"
+        echo -e "  \e[1;31m[76]\e[0m SNAPSHOT BACKUP CREATOR"
+        echo -e "  \e[1;32m[77]\e[0m INCREMENTAL BACKUP (DUPLICITY)"
+        echo -e "  \e[1;33m[78]\e[0m BACKUP ENCRYPTION (GPG)"
+        echo -e "  \e[1;34m[79]\e[0m BACKUP TO TELEGRAM"
+        echo -e "  \e[1;35m[80]\e[0m BACKUP HEALTH CHECKER"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-80]: " choice
+        
+        case $choice in
+            71)
+                echo "Installing S3 Backup Tools..."
+                apt update && apt install -y s3cmd
+                echo "Configuring S3..."
+                s3cmd --configure
+                echo "S3 backup configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            72)
+                echo "Installing Google Drive Backup..."
+                wget -q -O /usr/local/bin/gdrive https://raw.githubusercontent.com/prasmussen/gdrive/master/gdrive_linux_amd64
+                chmod +x /usr/local/bin/gdrive
+                echo "Google Drive backup tool installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            73)
+                echo "Installing Dropbox Backup..."
+                wget -q -O /usr/local/bin/dropbox-uploader https://raw.githubusercontent.com/andreafabrizi/Dropbox-Uploader/master/dropbox_uploader.sh
+                chmod +x /usr/local/bin/dropbox-uploader
+                echo "Dropbox backup tool installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            74)
+                echo "Remote Sync Setup"
+                read -rp "Enter remote user: " remote_user
+                read -rp "Enter remote IP: " remote_ip
+                read -rp "Enter remote path: " remote_path
+                read -rp "Enter local path to sync: " local_path
+                
+                echo "rsync -avz -e ssh ${local_path} ${remote_user}@${remote_ip}:${remote_path}" > /usr/local/bin/rsync-backup
+                chmod +x /usr/local/bin/rsync-backup
+                echo "RSync backup configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            75)
+                echo "Database Backup Scheduler"
+                read -rp "Enter database username: " db_user
+                read -rp "Enter database password: " db_pass
+                read -rp "Enter database name: " db_name
+                read -rp "Enter backup path (default: /root/backups): " backup_path
+                [ -z "$backup_path" ] && backup_path="/root/backups"
+                mkdir -p "$backup_path"
+                
+                cat > /usr/local/bin/db-backup.sh << EOF
+#!/bin/bash
+BACKUP_DIR="${backup_path}"
+DATE=\$(date +%Y%m%d_%H%M%S)
+mysqldump -u${db_user} -p${db_pass} ${db_name} > \${BACKUP_DIR}/backup_\${DATE}.sql
+gzip \${BACKUP_DIR}/backup_\${DATE}.sql
+find \${BACKUP_DIR} -name "*.sql.gz" -mtime +7 -delete
+EOF
+                chmod +x /usr/local/bin/db-backup.sh
+                
+                (crontab -l 2>/dev/null; echo "0 2 * * * /usr/local/bin/db-backup.sh") | crontab -
+                echo "Database backup scheduled for 2 AM daily!"
+                read -rp "Press Enter to continue..."
+                ;;
+            76)
+                echo "Snapshot Backup Creator"
+                echo "Creating system snapshot..."
+                backup_date=$(date +%Y-%m-%d_%H-%M-%s)
+                mkdir -p /root/snapshots
+                tar -czf "/root/snapshots/system_snapshot_${backup_date}.tar.gz" /etc /var/www /home 2>/dev/null
+                echo "Snapshot created at /root/snapshots/system_snapshot_${backup_date}.tar.gz"
+                read -rp "Press Enter to continue..."
+                ;;
+            77)
+                echo "Installing Duplicity for Incremental Backups..."
+                apt update && apt install -y duplicity
+                echo "Duplicity installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            78)
+                echo "Backup Encryption Setup (GPG)..."
+                apt update && apt install -y gnupg
+                gpg --gen-key
+                echo "GPG configured for backup encryption!"
+                read -rp "Press Enter to continue..."
+                ;;
+            79)
+                echo "Backup to Telegram"
+                read -rp "Enter Telegram Bot Token: " bot_token
+                read -rp "Enter Chat ID: " chat_id
+                
+                cat > /usr/local/bin/telegram-backup.sh << EOF
+#!/bin/bash
+curl -s -X POST "https://api.telegram.org/bot${bot_token}/sendMessage" -d chat_id="${chat_id}" -d text="Backup started at \$(date)"
+# Add backup commands here
+curl -s -X POST "https://api.telegram.org/bot${bot_token}/sendMessage" -d chat_id="${chat_id}" -d text="Backup completed at \$(date)"
+EOF
+                chmod +x /usr/local/bin/telegram-backup.sh
+                echo "Telegram backup notifier configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            80)
+                echo "Backup Health Checker"
+                echo "Checking backup health..."
+                if [ -d "/root/backups" ]; then
+                    for file in /root/backups/*.tar.gz; do
+                        if [ -f "$file" ]; then
+                            if tar -tzf "$file" >/dev/null 2>&1; then
+                                echo "✓ $file is valid"
+                            else
+                                echo "✗ $file is corrupted"
+                            fi
+                        fi
+                    done
+                else
+                    echo "No backup directory found"
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# CONTAINER & ORCHESTRATION (81-90)
+# ========================================================
+
+container_orchestration_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;32m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          🐳 CONTAINER & ORCHESTRATION (81-90)                ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[81]\e[0m DOCKER COMPOSE INSTALLER"
+        echo -e "  \e[1;33m[82]\e[0m KUBERNETES TOOLS (KUBECTL)"
+        echo -e "  \e[1;34m[83]\e[0m MINIKUBE INSTALLER"
+        echo -e "  \e[1;35m[84]\e[0m PORTAINER INSTALLER"
+        echo -e "  \e[1;36m[85]\e[0m DOCKER REGISTRY SETUP"
+        echo -e "  \e[1;31m[86]\e[0m CONTAINER MONITORING (CTOP)"
+        echo -e "  \e[1;32m[87]\e[0m DOCKER CLEANUP SCHEDULER"
+        echo -e "  \e[1;33m[88]\e[0m DOCKER NETWORK CREATOR"
+        echo -e "  \e[1;34m[89]\e[0m DOCKER VOLUME BACKUP"
+        echo -e "  \e[1;35m[90]\e[0m DOCKER COMPOSE GENERATOR"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-90]: " choice
+        
+        case $choice in
+            81)
+                echo "Installing Docker Compose..."
+                curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+                chmod +x /usr/local/bin/docker-compose
+                echo "Docker Compose installed: $(docker-compose --version)"
+                read -rp "Press Enter to continue..."
+                ;;
+            82)
+                echo "Installing Kubernetes Tools..."
+                curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+                chmod +x kubectl
+                mv kubectl /usr/local/bin/
+                echo "kubectl installed: $(kubectl version --client)"
+                read -rp "Press Enter to continue..."
+                ;;
+            83)
+                echo "Installing Minikube..."
+                curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+                install minikube-linux-amd64 /usr/local/bin/minikube
+                echo "Minikube installed! Run 'minikube start' to start cluster."
+                read -rp "Press Enter to continue..."
+                ;;
+            84)
+                echo "Installing Portainer..."
+                docker volume create portainer_data
+                docker run -d -p 8000:8000 -p 9443:9443 --name portainer --restart=always -v /var/run/docker.sock:/var/run/docker.sock -v portainer_data:/data portainer/portainer-ce:latest
+                echo "Portainer installed! Access: https://$(curl -s ifconfig.me):9443"
+                read -rp "Press Enter to continue..."
+                ;;
+            85)
+                echo "Setting up Docker Registry..."
+                docker run -d -p 5000:5000 --restart=always --name registry registry:2
+                echo "Docker registry running on port 5000"
+                read -rp "Press Enter to continue..."
+                ;;
+            86)
+                echo "Installing Container Monitor (CTOP)..."
+                curl -Lo /usr/local/bin/ctop https://github.com/bcicen/ctop/releases/latest/download/ctop-linux-amd64
+                chmod +x /usr/local/bin/ctop
+                echo "CTOP installed! Run 'ctop' to monitor containers."
+                read -rp "Press Enter to continue..."
+                ;;
+            87)
+                echo "Setting up Docker Cleanup Scheduler..."
+                cat > /usr/local/bin/docker-cleanup.sh << 'EOF'
+#!/bin/bash
+docker system prune -af --volumes
+EOF
+                chmod +x /usr/local/bin/docker-cleanup.sh
+                (crontab -l 2>/dev/null; echo "0 3 * * * /usr/local/bin/docker-cleanup.sh") | crontab -
+                echo "Docker cleanup scheduled for 3 AM daily!"
+                read -rp "Press Enter to continue..."
+                ;;
+            88)
+                echo "Docker Network Creator"
+                read -rp "Enter network name: " net_name
+                read -rp "Enter subnet (e.g., 172.18.0.0/16): " subnet
+                docker network create --subnet="$subnet" "$net_name"
+                echo "Network $net_name created!"
+                read -rp "Press Enter to continue..."
+                ;;
+            89)
+                echo "Docker Volume Backup"
+                read -rp "Enter volume name: " vol_name
+                docker run --rm -v ${vol_name}:/source -v $(pwd):/backup alpine tar czf /backup/${vol_name}_backup.tar.gz -C /source .
+                echo "Volume backup created: ${vol_name}_backup.tar.gz"
+                read -rp "Press Enter to continue..."
+                ;;
+            90)
+                echo "Docker Compose Generator"
+                read -rp "Enter image name: " image_name
+                read -rp "Enter container name: " cont_name
+                read -rp "Enter port mapping (e.g., 8080:80): " port_map
+                
+                cat > docker-compose.yml << EOF
+version: '3'
+services:
+  ${cont_name}:
+    image: ${image_name}
+    container_name: ${cont_name}
+    ports:
+      - "${port_map}"
+    restart: unless-stopped
+EOF
+                echo "docker-compose.yml created!"
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# WEB DEVELOPMENT TOOLS (91-100)
+# ========================================================
+
+web_development_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;34m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          🌐 WEB DEVELOPMENT TOOLS (91-100)                   ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[91]\e[0m NGINX REVERSE PROXY SETUP"
+        echo -e "  \e[1;33m[92]\e[0m APACHE VHOST CREATOR"
+        echo -e "  \e[1;34m[93]\e[0m PHP MULTI-VERSION MANAGER"
+        echo -e "  \e[1;35m[94]\e[0m NODE.JS VERSION MANAGER (NVM)"
+        echo -e "  \e[1;36m[95]\e[0m RUBY VERSION MANAGER (RVM)"
+        echo -e "  \e[1;31m[96]\e[0m PYTHON VERSION MANAGER (PYENV)"
+        echo -e "  \e[1;32m[97]\e[0m WEB SERVER PERFORMANCE TUNER"
+        echo -e "  \e[1;33m[98]\e[0m WP-CLI INSTALLER"
+        echo -e "  \e[1;34m[99]\e[0m LARAVEL INSTALLER"
+        echo -e "  \e[1;35m[100]\e[0m STATIC SITE GENERATOR"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-100]: " choice
+        
+        case $choice in
+            91)
+                echo "NGINX Reverse Proxy Setup"
+                read -rp "Enter domain: " domain
+                read -rp "Enter upstream server (e.g., http://localhost:3000): " upstream
+                
+                cat > /etc/nginx/sites-available/reverse-proxy << EOF
+server {
+    listen 80;
+    server_name ${domain};
+    
+    location / {
+        proxy_pass ${upstream};
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}
+EOF
+                ln -s /etc/nginx/sites-available/reverse-proxy /etc/nginx/sites-enabled/
+                nginx -t && systemctl reload nginx
+                echo "Reverse proxy configured for ${domain}!"
+                read -rp "Press Enter to continue..."
+                ;;
+            92)
+                echo "Apache VHost Creator"
+                read -rp "Enter domain: " domain
+                read -rp "Enter document root (default: /var/www/${domain}): " doc_root
+                [ -z "$doc_root" ] && doc_root="/var/www/${domain}"
+                mkdir -p "$doc_root"
+                
+                cat > "/etc/apache2/sites-available/${domain}.conf" << EOF
+<VirtualHost *:80>
+    ServerName ${domain}
+    DocumentRoot ${doc_root}
+    
+    <Directory ${doc_root}>
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+</VirtualHost>
+EOF
+                a2ensite "${domain}.conf"
+                systemctl reload apache2
+                echo "Virtual host created for ${domain}!"
+                read -rp "Press Enter to continue..."
+                ;;
+            93)
+                echo "PHP Multi-Version Manager"
+                echo "Installing PHP versions..."
+                apt install -y software-properties-common
+                add-apt-repository ppa:ondrej/php -y
+                apt update
+                versions="7.4 8.0 8.1 8.2 8.3"
+                for ver in $versions; do
+                    apt install -y php${ver} php${ver}-cli php${ver}-fpm php${ver}-mysql
+                done
+                echo "PHP versions installed: $versions"
+                read -rp "Press Enter to continue..."
+                ;;
+            94)
+                echo "Installing NVM (Node Version Manager)..."
+                curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
+                echo "NVM installed! Restart shell or source ~/.bashrc"
+                read -rp "Press Enter to continue..."
+                ;;
+            95)
+                echo "Installing RVM (Ruby Version Manager)..."
+                curl -sSL https://get.rvm.io | bash -s stable
+                echo "RVM installed! Restart shell or source ~/.rvm/scripts/rvm"
+                read -rp "Press Enter to continue..."
+                ;;
+            96)
+                echo "Installing PyEnv (Python Version Manager)..."
+                apt update && apt install -y make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev wget curl llvm libncurses5-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev
+                curl https://pyenv.run | bash
+                echo "PyEnv installed! Restart shell or source ~/.bashrc"
+                read -rp "Press Enter to continue..."
+                ;;
+            97)
+                echo "Web Server Performance Tuner"
+                echo "Optimizing Nginx/Apache for high traffic..."
+                
+                if command -v nginx &> /dev/null; then
+                    sed -i 's/worker_processes auto;/worker_processes auto;\nworker_rlimit_nofile 65535;/' /etc/nginx/nginx.conf
+                    sed -i 's/events {/events {\n    worker_connections 65535;\n    multi_accept on;\n/' /etc/nginx/nginx.conf
+                    systemctl restart nginx
+                fi
+                
+                if command -v apache2 &> /dev/null; then
+                    sed -i 's/StartServers.*/StartServers 10/' /etc/apache2/mods-available/mpm_prefork.conf
+                    sed -i 's/MinSpareServers.*/MinSpareServers 10/' /etc/apache2/mods-available/mpm_prefork.conf
+                    sed -i 's/MaxSpareServers.*/MaxSpareServers 50/' /etc/apache2/mods-available/mpm_prefork.conf
+                    sed -i 's/MaxRequestWorkers.*/MaxRequestWorkers 256/' /etc/apache2/mods-available/mpm_prefork.conf
+                    systemctl restart apache2
+                fi
+                
+                echo "Web server optimized for high traffic!"
+                read -rp "Press Enter to continue..."
+                ;;
+            98)
+                echo "Installing WP-CLI..."
+                curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+                chmod +x wp-cli.phar
+                mv wp-cli.phar /usr/local/bin/wp
+                echo "WP-CLI installed: $(wp --version)"
+                read -rp "Press Enter to continue..."
+                ;;
+            99)
+                echo "Installing Laravel Installer..."
+                composer global require laravel/installer
+                echo 'export PATH="$HOME/.config/composer/vendor/bin:$PATH"' >> ~/.bashrc
+                echo "Laravel installer installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            100)
+                echo "Static Site Generator Installer"
+                echo "1) Hugo"
+                echo "2) Jekyll"
+                echo "3) Gatsby"
+                read -rp "Select generator [1-3]: " gen_choice
+                case $gen_choice in
+                    1)
+                        snap install hugo
+                        echo "Hugo installed!"
+                        ;;
+                    2)
+                        gem install jekyll bundler
+                        echo "Jekyll installed!"
+                        ;;
+                    3)
+                        npm install -g gatsby-cli
+                        echo "Gatsby installed!"
+                        ;;
+                esac
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# DATABASE MANAGEMENT (101-110)
+# ========================================================
+
+database_management_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;35m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          🗄️ DATABASE MANAGEMENT (101-110)                    ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[101]\e[0m DB PERFORMANCE TUNER"
+        echo -e "  \e[1;33m[102]\e[0m DATABASE REPLICATION SETUP"
+        echo -e "  \e[1;34m[103]\e[0m DATABASE CLUSTER (GALERA)"
+        echo -e "  \e[1;35m[104]\e[0m TIME-SERIES DB (INFLUXDB)"
+        echo -e "  \e[1;36m[105]\e[0m SEARCH ENGINE (ELASTICSEARCH)"
+        echo -e "  \e[1;31m[106]\e[0m CACHE SYSTEM (MEMCACHED)"
+        echo -e "  \e[1;32m[107]\e[0m DATABASE MONITORING"
+        echo -e "  \e[1;33m[108]\e[0m DATABASE CONNECTION POOLER"
+        echo -e "  \e[1;34m[109]\e[0m DB BENCHMARK TOOLS"
+        echo -e "  \e[1;35m[110]\e[0m DATABASE MIGRATION TOOLS"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-110]: " choice
+        
+        case $choice in
+            101)
+                echo "Database Performance Tuner"
+                echo "Optimizing MariaDB/MySQL..."
+                cat >> /etc/mysql/my.cnf << EOF
+[mysqld]
+innodb_buffer_pool_size = 1G
+innodb_log_file_size = 256M
+innodb_flush_log_at_trx_commit = 2
+query_cache_size = 64M
+query_cache_limit = 2M
+tmp_table_size = 64M
+max_heap_table_size = 64M
+max_connections = 500
+EOF
+                systemctl restart mariadb
+                echo "Database optimized!"
+                read -rp "Press Enter to continue..."
+                ;;
+            102)
+                echo "Database Replication Setup"
+                read -rp "Enter master IP: " master_ip
+                read -rp "Enter replication user: " repl_user
+                read -rp "Enter replication password: " repl_pass
+                
+                mysql -e "CREATE USER '${repl_user}'@'%' IDENTIFIED BY '${repl_pass}';"
+                mysql -e "GRANT REPLICATION SLAVE ON *.* TO '${repl_user}'@'%';"
+                mysql -e "FLUSH PRIVILEGES;"
+                
+                echo "Replication configured! Run on slave:"
+                echo "CHANGE MASTER TO MASTER_HOST='${master_ip}', MASTER_USER='${repl_user}', MASTER_PASSWORD='${repl_pass}';"
+                read -rp "Press Enter to continue..."
+                ;;
+            103)
+                echo "Installing Galera Cluster..."
+                apt update && apt install -y galera-4 mariadb-server
+                echo "Galera installed! Configure /etc/mysql/conf.d/galera.cnf"
+                read -rp "Press Enter to continue..."
+                ;;
+            104)
+                echo "Installing InfluxDB..."
+                apt update && apt install -y influxdb
+                systemctl enable influxdb
+                systemctl start influxdb
+                echo "InfluxDB installed on port 8086"
+                read -rp "Press Enter to continue..."
+                ;;
+            105)
+                echo "Installing Elasticsearch..."
+                wget -qO - https://artifacts.elastic.co/GPG-KEY-elasticsearch | apt-key add -
+                echo "deb https://artifacts.elastic.co/packages/7.x/apt stable main" | tee /etc/apt/sources.list.d/elastic-7.x.list
+                apt update && apt install -y elasticsearch
+                systemctl enable elasticsearch
+                systemctl start elasticsearch
+                echo "Elasticsearch installed on port 9200"
+                read -rp "Press Enter to continue..."
+                ;;
+            106)
+                echo "Installing Memcached..."
+                apt update && apt install -y memcached
+                systemctl enable memcached
+                systemctl start memcached
+                echo "Memcached installed on port 11211"
+                read -rp "Press Enter to continue..."
+                ;;
+            107)
+                echo "Installing Database Monitoring Tools..."
+                apt update && apt install -y mytop innotop
+                echo "Database monitoring tools installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            108)
+                echo "Installing Database Connection Pooler..."
+                apt update && apt install -y pgbouncer
+                echo "PgBouncer installed! Configure /etc/pgbouncer/pgbouncer.ini"
+                read -rp "Press Enter to continue..."
+                ;;
+            109)
+                echo "Installing DB Benchmark Tools..."
+                apt update && apt install -y sysbench
+                echo "Sysbench installed! Run: sysbench --test=oltp --mysql-db=test --mysql-user=root --mysql-password=yourpassword run"
+                read -rp "Press Enter to continue..."
+                ;;
+            110)
+                echo "Installing Database Migration Tools..."
+                wget -q -O /usr/local/bin/flyway https://github.com/flyway/flyway/releases/latest/download/flyway-commandline-linux-x64.tar.gz
+                tar -xzf /usr/local/bin/flyway -C /usr/local/bin/
+                echo "Flyway installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# MONITORING & ALERTING (111-120)
+# ========================================================
+
+monitoring_alerting_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;36m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          📊 MONITORING & ALERTING (111-120)                  ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[111]\e[0m PROMETHEUS MONITORING"
+        echo -e "  \e[1;33m[112]\e[0m GRAFANA DASHBOARDS"
+        echo -e "  \e[1;34m[113]\e[0m ALERT MANAGER"
+        echo -e "  \e[1;35m[114]\e[0m UPTIME MONITOR (UPTIME KUMA)"
+        echo -e "  \e[1;36m[115]\e[0m LOG MANAGEMENT (ELK STACK)"
+        echo -e "  \e[1;31m[116]\e[0m METRIC COLLECTOR (TELEGRAF)"
+        echo -e "  \e[1;32m[117]\e[0m APM TOOLS"
+        echo -e "  \e[1;33m[118]\e[0m PING MONITOR"
+        echo -e "  \e[1;34m[119]\e[0m STATUS PAGE CREATOR"
+        echo -e "  \e[1;35m[120]\e[0m SLACK/DISCORD ALERTS"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-120]: " choice
+        
+        case $choice in
+            111)
+                echo "Installing Prometheus..."
+                useradd --no-create-home --shell /bin/false prometheus
+                wget https://github.com/prometheus/prometheus/releases/latest/download/prometheus-linux-amd64.tar.gz
+                tar -xzf prometheus-linux-amd64.tar.gz
+                mv prometheus-*/ /opt/prometheus
+                chown -R prometheus:prometheus /opt/prometheus
+                
+                cat > /etc/systemd/system/prometheus.service << EOF
+[Unit]
+Description=Prometheus
+After=network.target
+
+[Service]
+User=prometheus
+Group=prometheus
+ExecStart=/opt/prometheus/prometheus --config.file=/opt/prometheus/prometheus.yml
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+                systemctl daemon-reload
+                systemctl enable prometheus
+                systemctl start prometheus
+                echo "Prometheus installed on port 9090"
+                read -rp "Press Enter to continue..."
+                ;;
+            112)
+                echo "Installing Grafana..."
+                apt-get install -y software-properties-common
+                add-apt-repository "deb https://packages.grafana.com/oss/deb stable main" -y
+                wget -q -O - https://packages.grafana.com/gpg.key | apt-key add -
+                apt update && apt install -y grafana
+                systemctl enable grafana-server
+                systemctl start grafana-server
+                echo "Grafana installed on port 3000"
+                read -rp "Press Enter to continue..."
+                ;;
+            113)
+                echo "Installing Alert Manager..."
+                wget https://github.com/prometheus/alertmanager/releases/latest/download/alertmanager-linux-amd64.tar.gz
+                tar -xzf alertmanager-linux-amd64.tar.gz
+                mv alertmanager-*/ /opt/alertmanager
+                echo "Alert Manager installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            114)
+                echo "Installing Uptime Kuma..."
+                if command -v docker &> /dev/null; then
+                    docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data --name uptime-kuma louislam/uptime-kuma:latest
+                    echo "Uptime Kuma installed on port 3001"
+                else
+                    echo "Docker is required! Install Docker first."
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            115)
+                echo "Installing ELK Stack..."
+                echo "This may take a while..."
+                apt update && apt install -y elasticsearch logstash kibana
+                echo "ELK Stack installed! Check services status."
+                read -rp "Press Enter to continue..."
+                ;;
+            116)
+                echo "Installing Telegraf..."
+                wget -qO- https://repos.influxdata.com/influxdb.key | apt-key add -
+                echo "deb https://repos.influxdata.com/ubuntu focal stable" | tee /etc/apt/sources.list.d/influxdb.list
+                apt update && apt install -y telegraf
+                systemctl enable telegraf
+                systemctl start telegraf
+                echo "Telegraf installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            117)
+                echo "Installing APM Tools..."
+                echo "Installing New Relic Agent..."
+                curl -sSL https://download.newrelic.com/php_agent/archive/10.0.0.3/newrelic-php5-10.0.0.3-linux.tar.gz | tar -C /tmp -xzf -
+                /tmp/newrelic-php5-*/newrelic-install install
+                echo "APM tools installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            118)
+                echo "Ping Monitor Setup"
+                read -rp "Enter hosts to monitor (space separated): " hosts
+                cat > /usr/local/bin/ping-monitor.sh << EOF
+#!/bin/bash
+for host in ${hosts}; do
+    if ping -c 1 \$host &> /dev/null; then
+        echo "\$(date): \$host is UP"
+    else
+        echo "\$(date): \$host is DOWN"
+    fi
+done
+EOF
+                chmod +x /usr/local/bin/ping-monitor.sh
+                (crontab -l 2>/dev/null; echo "*/5 * * * * /usr/local/bin/ping-monitor.sh") | crontab -
+                echo "Ping monitor configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            119)
+                echo "Status Page Creator"
+                mkdir -p /var/www/status
+                cat > /var/www/status/index.html << 'EOF'
+<!DOCTYPE html>
+<html>
+<head><title>System Status</title>
+<style>body{font-family:monospace;background:#0a0a0a;color:#00ff00;padding:20px}
+.green{color:#00ff00}.red{color:#ff0000}.yellow{color:#ffff00}
+</style></head>
+<body>
+<h1>🔍 System Status</h1>
+<div id="status"></div>
+<script>
+fetch('/api/status')
+.then(r=>r.json())
+.then(data=>{
+document.getElementById('status').innerHTML = 
+'<h2>Services</h2>' + 
+data.map(s=>'<p><span class="'+s.status+'">●</span> '+s.name+': '+s.status+'</p>').join('')
+})
+</script>
+</body>
+</html>
+EOF
+                echo "Status page created at /var/www/status"
+                read -rp "Press Enter to continue..."
+                ;;
+            120)
+                echo "Slack/Discord Alerts Setup"
+                read -rp "Enter webhook URL: " webhook
+                cat > /usr/local/bin/send-alert.sh << EOF
+#!/bin/bash
+curl -X POST -H "Content-Type: application/json" -d '{"text":"\$1"}' ${webhook}
+EOF
+                chmod +x /usr/local/bin/send-alert.sh
+                echo "Alert webhook configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# NETWORK & VPN (121-130)
+# ========================================================
+
+network_vpn_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;33m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          🌐 NETWORK & VPN (121-130)                          ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[121]\e[0m OPENVPN MANAGER"
+        echo -e "  \e[1;33m[122]\e[0m WIREGUARD MANAGER"
+        echo -e "  \e[1;34m[123]\e[0m VPN SPEED TEST"
+        echo -e "  \e[1;35m[124]\e[0m NETWORK MONITOR (NTOP)"
+        echo -e "  \e[1;36m[125]\e[0m BANDWIDTH MONITOR"
+        echo -e "  \e[1;31m[126]\e[0m PROXY SERVER (SQUID)"
+        echo -e "  \e[1;32m[127]\e[0m LOAD BALANCER (HAPROXY)"
+        echo -e "  \e[1;33m[128]\e[0m DNS SERVER (BIND9)"
+        echo -e "  \e[1;34m[129]\e[0m DNS RESOLVER CONFIGURATOR"
+        echo -e "  \e[1;35m[130]\e[0m NETWORK TROUBLESHOOTER"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-130]: " choice
+        
+        case $choice in
+            121)
+                echo "OpenVPN Manager"
+                wget https://raw.githubusercontent.com/Nyr/openvpn-install/master/openvpn-install.sh -O /tmp/openvpn.sh
+                bash /tmp/openvpn.sh
+                read -rp "Press Enter to continue..."
+                ;;
+            122)
+                echo "WireGuard Manager"
+                apt update && apt install -y wireguard
+                echo "Installing WG-Easy (Web UI)..."
+                docker run -d --name=wg-easy -e WG_HOST=$(curl -s ifconfig.me) -e PASSWORD=admin123 -v ~/.wg-easy:/etc/wireguard -p 51820:51820/udp -p 51821:51821/tcp --cap-add=NET_ADMIN --cap-add=SYS_MODULE --sysctl="net.ipv4.conf.all.src_valid_mark=1" --sysctl="net.ipv4.ip_forward=1" --restart unless-stopped weejewel/wg-easy
+                echo "WireGuard installed! Web UI: http://$(curl -s ifconfig.me):51821"
+                read -rp "Press Enter to continue..."
+                ;;
+            123)
+                echo "VPN Speed Test"
+                echo "Running speed test..."
+                if ! command -v speedtest-cli &> /dev/null; then
+                    apt update && apt install -y speedtest-cli
+                fi
+                speedtest-cli --simple
+                read -rp "Press Enter to continue..."
+                ;;
+            124)
+                echo "Installing NTOP (Network Monitor)..."
+                apt update && apt install -y ntopng
+                systemctl enable ntopng
+                systemctl start ntopng
+                echo "NTOP installed! Access: http://$(curl -s ifconfig.me):3000"
+                read -rp "Press Enter to continue..."
+                ;;
+            125)
+                echo "Bandwidth Monitor"
+                apt update && apt install -y vnstat
+                systemctl enable vnstat
+                systemctl start vnstat
+                echo "Bandwidth monitor installed! Run 'vnstat' to see stats."
+                read -rp "Press Enter to continue..."
+                ;;
+            126)
+                echo "Installing Squid Proxy Server..."
+                apt update && apt install -y squid
+                systemctl enable squid
+                systemctl start squid
+                echo "Squid installed on port 3128"
+                read -rp "Press Enter to continue..."
+                ;;
+            127)
+                echo "Installing HAProxy Load Balancer..."
+                apt update && apt install -y haproxy
+                systemctl enable haproxy
+                systemctl start haproxy
+                echo "HAProxy installed! Configure /etc/haproxy/haproxy.cfg"
+                read -rp "Press Enter to continue..."
+                ;;
+            128)
+                echo "Installing BIND9 DNS Server..."
+                apt update && apt install -y bind9
+                systemctl enable bind9
+                systemctl start bind9
+                echo "BIND9 installed! Configure /etc/bind/"
+                read -rp "Press Enter to continue..."
+                ;;
+            129)
+                echo "DNS Resolver Configurator"
+                echo "1) Cloudflare DNS (1.1.1.1)"
+                echo "2) Google DNS (8.8.8.8)"
+                echo "3) Custom DNS"
+                read -rp "Select option [1-3]: " dns_choice
+                case $dns_choice in
+                    1)
+                        echo "nameserver 1.1.1.1" > /etc/resolv.conf
+                        echo "nameserver 1.0.0.1" >> /etc/resolv.conf
+                        ;;
+                    2)
+                        echo "nameserver 8.8.8.8" > /etc/resolv.conf
+                        echo "nameserver 8.8.4.4" >> /etc/resolv.conf
+                        ;;
+                    3)
+                        read -rp "Enter primary DNS: " dns1
+                        read -rp "Enter secondary DNS: " dns2
+                        echo "nameserver ${dns1}" > /etc/resolv.conf
+                        echo "nameserver ${dns2}" >> /etc/resolv.conf
+                        ;;
+                esac
+                echo "DNS configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            130)
+                echo "Network Troubleshooter"
+                echo "Running network diagnostics..."
+                echo "1) MTR (traceroute)"
+                echo "2) Ping test"
+                echo "3) Port scanner"
+                read -rp "Select option [1-3]: " diag_choice
+                case $diag_choice in
+                    1)
+                        read -rp "Enter target IP: " target
+                        mtr -r "$target"
+                        ;;
+                    2)
+                        read -rp "Enter target IP: " target
+                        ping -c 4 "$target"
+                        ;;
+                    3)
+                        read -rp "Enter target IP: " target
+                        nmap -sS "$target"
+                        ;;
+                esac
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# GAME SERVER MANAGEMENT (131-140)
+# ========================================================
+
+game_server_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;32m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          🎮 GAME SERVER MANAGEMENT (131-140)                 ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[131]\e[0m MINECRAFT MANAGER"
+        echo -e "  \e[1;33m[132]\e[0m PTERODACTYL WINGS CONFIG"
+        echo -e "  \e[1;34m[133]\e[0m GAME SERVER BACKUP"
+        echo -e "  \e[1;35m[134]\e[0m VOICE SERVER (TEAMSPEAK)"
+        echo -e "  \e[1;36m[135]\e[0m VOICE SERVER (MATRIX)"
+        echo -e "  \e[1;31m[136]\e[0m GAME SERVER MONITORING"
+        echo -e "  \e[1;32m[137]\e[0m MULTI-GAME SERVER SETUP"
+        echo -e "  \e[1;33m[138]\e[0m GAME SERVER AUTO-UPDATER"
+        echo -e "  \e[1;34m[139]\e[0m GAME SERVER CLI TOOLS"
+        echo -e "  \e[1;35m[140]\e[0m GAME SERVER PERFORMANCE TUNER"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-140]: " choice
+        
+        case $choice in
+            131)
+                echo "Minecraft Manager"
+                echo "1) Install Vanilla Server"
+                echo "2) Install Spigot Server"
+                echo "3) Install Paper Server"
+                read -rp "Select option [1-3]: " mc_choice
+                
+                mkdir -p /opt/minecraft
+                cd /opt/minecraft
+                case $mc_choice in
+                    1)
+                        wget https://launcher.mojang.com/v1/objects/bb2b6b1aefcd70dfdcd2149e9fdc6a7b5c6b9f3e/server.jar
+                        echo "java -Xmx1024M -Xms1024M -jar server.jar nogui" > start.sh
+                        chmod +x start.sh
+                        ;;
+                    2)
+                        wget https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar
+                        java -jar BuildTools.jar
+                        ;;
+                    3)
+                        wget https://api.papermc.io/v2/projects/paper/versions/latest/builds/latest/downloads/paper-latest.jar
+                        ;;
+                esac
+                echo "Minecraft server downloaded to /opt/minecraft"
+                read -rp "Press Enter to continue..."
+                ;;
+            132)
+                echo "Configuring Pterodactyl Wings..."
+                bash <(curl -s https://pterodactyl-installer.se/wings)
+                read -rp "Press Enter to continue..."
+                ;;
+            133)
+                echo "Game Server Backup"
+                read -rp "Enter game server path: " game_path
+                backup_date=$(date +%Y-%m-%d_%H-%M-%s)
+                tar -czf "/root/game_backup_${backup_date}.tar.gz" "$game_path"
+                echo "Backup created at /root/game_backup_${backup_date}.tar.gz"
+                read -rp "Press Enter to continue..."
+                ;;
+            134)
+                echo "Installing Teamspeak Server..."
+                wget https://files.teamspeak-services.com/releases/server/3.13.7/teamspeak3-server_linux_amd64-3.13.7.tar.gz
+                tar -xzf teamspeak3-server_linux_amd64-3.13.7.tar.gz
+                mv teamspeak3-server_linux_amd64 /opt/teamspeak
+                cd /opt/teamspeak
+                touch .ts3server_license_accepted
+                ./ts3server_startscript.sh start
+                echo "Teamspeak server installed in /opt/teamspeak"
+                read -rp "Press Enter to continue..."
+                ;;
+            135)
+                echo "Installing Matrix/Synapse..."
+                apt update && apt install -y matrix-synapse
+                systemctl enable matrix-synapse
+                systemctl start matrix-synapse
+                echo "Matrix server installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            136)
+                echo "Game Server Monitoring"
+                echo "Installing monitoring tools..."
+                apt update && apt install -y htop iotop
+                echo "Run 'htop' to monitor server resources"
+                read -rp "Press Enter to continue..."
+                ;;
+            137)
+                echo "Multi-Game Server Setup"
+                echo "Installing PufferPanel for multi-game support..."
+                bash <(curl -s https://raw.githubusercontent.com/foxytouxxx/pufferpanel-install/main/pufferpanel.sh)
+                echo "PufferPanel installed for multi-game management!"
+                read -rp "Press Enter to continue..."
+                ;;
+            138)
+                echo "Game Server Auto-Updater"
+                cat > /usr/local/bin/update-games.sh << 'EOF'
+#!/bin/bash
+# Add game update commands here
+echo "Checking for game updates..."
+# Example: Minecraft
+cd /opt/minecraft && java -jar BuildTools.jar --rev latest
+EOF
+                chmod +x /usr/local/bin/update-games.sh
+                (crontab -l 2>/dev/null; echo "0 4 * * 0 /usr/local/bin/update-games.sh") | crontab -
+                echo "Weekly game update scheduled for Sunday at 4 AM"
+                read -rp "Press Enter to continue..."
+                ;;
+            139)
+                echo "Game Server CLI Tools"
+                echo "Installing MC-Server-Tools..."
+                wget -q -O /usr/local/bin/mc-tools https://raw.githubusercontent.com/itzg/docker-minecraft-server/master/scripts/start-minecraft.sh
+                chmod +x /usr/local/bin/mc-tools
+                echo "Minecraft CLI tools installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            140)
+                echo "Game Server Performance Tuner"
+                echo "Optimizing system for gaming..."
+                echo "net.core.rmem_max = 134217728" >> /etc/sysctl.conf
+                echo "net.core.wmem_max = 134217728" >> /etc/sysctl.conf
+                echo "net.ipv4.tcp_rmem = 4096 87380 134217728" >> /etc/sysctl.conf
+                echo "net.ipv4.tcp_wmem = 4096 65536 134217728" >> /etc/sysctl.conf
+                sysctl -p
+                echo "Game server performance optimized!"
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# FILE & MEDIA TOOLS (141-150)
+# ========================================================
+
+file_media_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;34m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          📁 FILE & MEDIA TOOLS (141-150)                     ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[141]\e[0m FILE SHARING (NEXTCLOUD)"
+        echo -e "  \e[1;33m[142]\e[0m FILE SHARING (SEAFILE)"
+        echo -e "  \e[1;34m[143]\e[0m MEDIA SERVER (PLEX)"
+        echo -e "  \e[1;35m[144]\e[0m MEDIA SERVER (JELLYFIN)"
+        echo -e "  \e[1;36m[145]\e[0m FILE SYNC (SYNCTHING)"
+        echo -e "  \e[1;31m[146]\e[0m TORRENT CLIENT (TRANSMISSION)"
+        echo -e "  \e[1;32m[147]\e[0m MEDIA CONVERTER (FFMPEG)"
+        echo -e "  \e[1;33m[148]\e[0m IMAGE OPTIMIZER"
+        echo -e "  \e[1;34m[149]\e[0m VIDEO TRANSCODER"
+        echo -e "  \e[1;35m[150]\e[0m FILE MANAGER (FILEBROWSER)"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-150]: " choice
+        
+        case $choice in
+            141)
+                echo "Installing Nextcloud..."
+                if command -v docker &> /dev/null; then
+                    docker run -d --name nextcloud -p 8080:80 --restart unless-stopped nextcloud
+                    echo "Nextcloud installed! Access: http://$(curl -s ifconfig.me):8080"
+                else
+                    echo "Docker is required!"
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            142)
+                echo "Installing Seafile..."
+                wget -q https://raw.githubusercontent.com/haiwen/seafile-docker/master/install.sh -O /tmp/seafile-install.sh
+                bash /tmp/seafile-install.sh
+                echo "Seafile installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            143)
+                echo "Installing Plex Media Server..."
+                wget -q -O /tmp/plex.deb https://downloads.plex.tv/plex-media-server-new/1.32.5.7349-8f4248874/debian/plexmediaserver_1.32.5.7349-8f4248874_amd64.deb
+                dpkg -i /tmp/plex.deb
+                systemctl enable plexmediaserver
+                systemctl start plexmediaserver
+                echo "Plex Media Server installed! Access: http://$(curl -s ifconfig.me):32400/web"
+                read -rp "Press Enter to continue..."
+                ;;
+            144)
+                echo "Installing Jellyfin..."
+                docker run -d --name jellyfin -p 8096:8096 -v jellyfin-config:/config -v jellyfin-cache:/cache --restart unless-stopped jellyfin/jellyfin
+                echo "Jellyfin installed! Access: http://$(curl -s ifconfig.me):8096"
+                read -rp "Press Enter to continue..."
+                ;;
+            145)
+                echo "Installing Syncthing..."
+                apt update && apt install -y syncthing
+                systemctl enable syncthing
+                systemctl start syncthing
+                echo "Syncthing installed! Access: http://$(curl -s ifconfig.me):8384"
+                read -rp "Press Enter to continue..."
+                ;;
+            146)
+                echo "Installing Transmission (Torrent Client)..."
+                apt update && apt install -y transmission-daemon
+                systemctl enable transmission-daemon
+                systemctl start transmission-daemon
+                echo "Transmission installed! Access: http://$(curl -s ifconfig.me):9091"
+                read -rp "Press Enter to continue..."
+                ;;
+            147)
+                echo "Installing FFmpeg..."
+                apt update && apt install -y ffmpeg
+                echo "FFmpeg installed: $(ffmpeg -version | head -1)"
+                read -rp "Press Enter to continue..."
+                ;;
+            148)
+                echo "Image Optimizer"
+                apt update && apt install -y jpegoptim optipng
+                read -rp "Enter image directory: " img_dir
+                if [ -d "$img_dir" ]; then
+                    find "$img_dir" -name "*.jpg" -exec jpegoptim {} \;
+                    find "$img_dir" -name "*.png" -exec optipng {} \;
+                    echo "Images optimized!"
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            149)
+                echo "Video Transcoder"
+                read -rp "Enter video directory: " vid_dir
+                read -rp "Enter output format (mp4/avi/mkv): " format
+                if [ -d "$vid_dir" ]; then
+                    for file in "$vid_dir"/*; do
+                        ffmpeg -i "$file" -c:v libx264 -c:a aac "${file%.*}.${format}"
+                    done
+                    echo "Videos transcoded to ${format}!"
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            150)
+                echo "Installing File Browser..."
+                curl -fsSL https://raw.githubusercontent.com/filebrowser/get/master/get.sh | bash
+                filebrowser -r / -a 0.0.0.0 -p 8081
+                echo "File Browser installed on port 8081"
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# AUTOMATION & PRODUCTIVITY (151-160)
+# ========================================================
+
+automation_productivity_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;35m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          🤖 AUTOMATION & PRODUCTIVITY (151-160)              ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[151]\e[0m CI/CD PIPELINE (JENKINS)"
+        echo -e "  \e[1;33m[152]\e[0m CI/CD PIPELINE (GITLAB RUNNER)"
+        echo -e "  \e[1;34m[153]\e[0m TASK AUTOMATION (ANSIBLE)"
+        echo -e "  \e[1;35m[154]\e[0m INFRASTRUCTURE AS CODE (TERRAFORM)"
+        echo -e "  \e[1;36m[155]\e[0m CONFIG MANAGEMENT (PUPPET)"
+        echo -e "  \e[1;31m[156]\e[0m CONFIG MANAGEMENT (CHEF)"
+        echo -e "  \e[1;32m[157]\e[0m WORKFLOW AUTOMATION (N8N)"
+        echo -e "  \e[1;33m[158]\e[0m BOT AUTOMATION (DISCORD)"
+        echo -e "  \e[1;34m[159]\e[0m WEBHOOK HANDLER"
+        echo -e "  \e[1;35m[160]\e[0m SCHEDULED TASK MANAGER"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-160]: " choice
+        
+        case $choice in
+            151)
+                echo "Installing Jenkins..."
+                wget -q -O - https://pkg.jenkins.io/debian-stable/jenkins.io.key | apt-key add -
+                echo "deb https://pkg.jenkins.io/debian-stable binary/" | tee /etc/apt/sources.list.d/jenkins.list
+                apt update && apt install -y jenkins
+                systemctl enable jenkins
+                systemctl start jenkins
+                echo "Jenkins installed! Access: http://$(curl -s ifconfig.me):8080"
+                read -rp "Press Enter to continue..."
+                ;;
+            152)
+                echo "Installing GitLab Runner..."
+                curl -L https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh | bash
+                apt install -y gitlab-runner
+                echo "GitLab Runner installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            153)
+                echo "Installing Ansible..."
+                apt update && apt install -y ansible
+                echo "Ansible installed: $(ansible --version | head -1)"
+                read -rp "Press Enter to continue..."
+                ;;
+            154)
+                echo "Installing Terraform..."
+                wget -q -O /tmp/terraform.zip https://releases.hashicorp.com/terraform/1.5.0/terraform_1.5.0_linux_amd64.zip
+                unzip /tmp/terraform.zip -d /usr/local/bin/
+                echo "Terraform installed: $(terraform version)"
+                read -rp "Press Enter to continue..."
+                ;;
+            155)
+                echo "Installing Puppet..."
+                apt update && apt install -y puppet
+                echo "Puppet installed: $(puppet --version)"
+                read -rp "Press Enter to continue..."
+                ;;
+            156)
+                echo "Installing Chef..."
+                curl -L https://omnitruck.chef.io/install.sh | bash
+                echo "Chef installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            157)
+                echo "Installing N8N (Workflow Automation)..."
+                npm install -g n8n
+                n8n start &
+                echo "N8N installed! Access: http://$(curl -s ifconfig.me):5678"
+                read -rp "Press Enter to continue..."
+                ;;
+            158)
+                echo "Bot Automation (Discord Bot Setup)"
+                read -rp "Enter Bot Token: " bot_token
+                mkdir -p /opt/discord-bot
+                cat > /opt/discord-bot/bot.js << EOF
+const { Client } = require('discord.js');
+const client = new Client();
+client.on('ready', () => console.log('Bot ready!'));
+client.on('message', msg => {
+    if (msg.content === 'ping') msg.reply('pong');
+});
+client.login('${bot_token}');
+EOF
+                echo "Discord bot template created at /opt/discord-bot/bot.js"
+                read -rp "Press Enter to continue..."
+                ;;
+            159)
+                echo "Webhook Handler Setup"
+                mkdir -p /opt/webhooks
+                cat > /opt/webhooks/webhook-server.js << 'EOF'
+const express = require('express');
+const app = express();
+app.use(express.json());
+app.post('/webhook', (req, res) => {
+    console.log('Received webhook:', req.body);
+    res.json({ status: 'ok' });
+});
+app.listen(8080, () => console.log('Webhook server on port 8080'));
+EOF
+                echo "Webhook server template created at /opt/webhooks/webhook-server.js"
+                read -rp "Press Enter to continue..."
+                ;;
+            160)
+                echo "Scheduled Task Manager"
+                echo "Current cron jobs:"
+                crontab -l 2>/dev/null || echo "No cron jobs"
+                echo
+                echo "1) Add task"
+                echo "2) Remove task"
+                read -rp "Select option [1-2]: " task_opt
+                case $task_opt in
+                    1)
+                        read -rp "Enter schedule (e.g., 0 2 * * *): " schedule
+                        read -rp "Enter command: " command
+                        (crontab -l 2>/dev/null; echo "${schedule} ${command}") | crontab -
+                        echo "Task added!"
+                        ;;
+                    2)
+                        crontab -r
+                        echo "All tasks removed!"
+                        ;;
+                esac
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# BASIC TOOLS (1-50) - Simplified from original
+# ========================================================
+
+basic_tools_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;32m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          🛠️ BASIC SYSTEM TOOLS (1-50)                        ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[1]\e[0m SSH FIX"
+        echo -e "  \e[1;33m[2]\e[0m CLOUDFLARE INSTALLER"
+        echo -e "  \e[1;34m[3]\e[0m TAILSCALE INSTALL"
+        echo -e "  \e[1;35m[4]\e[0m SSHX INSTALLER"
+        echo -e "  \e[1;36m[5]\e[0m SYSTEM UPDATER"
+        echo -e "  \e[1;31m[6]\e[0m FASTFETCH INSTALLER"
+        echo -e "  \e[1;32m[7]\e[0m PTERODACTYL INSTALLER"
+        echo -e "  \e[1;33m[8]\e[0m PUFFER PANEL INSTALLER"
+        echo -e "  \e[1;34m[9]\e[0m RDP WINDOWS 10"
+        echo -e "  \e[1;35m[10]\e[0m PROXMOX INSTALL"
+        echo -e "  \e[1;36m[11]\e[0m TITANCLOUD THEME"
+        echo -e "  \e[1;31m[12]\e[0m SYSTEMCTL FIXER"
+        echo -e "  \e[1;32m[13]\e[0m SYSTEM INFORMATION"
+        echo -e "  \e[1;33m[14]\e[0m PORT CHECKER"
+        echo -e "  \e[1;34m[15]\e[0m RUN SPEEDTEST"
+        echo -e "  \e[1;35m[16]\e[0m DOCKER CLEANUP"
+        echo -e "  \e[1;36m[17]\e[0m AUTO SWAP CREATOR"
+        echo -e "  \e[1;31m[18]\e[0m UFW FIREWALL"
+        echo -e "  \e[1;32m[19]\e[0m FAIL2BAN SSH PROTECTION"
+        echo -e "  \e[1;33m[20]\e[0m VPS BENCHMARK"
+        echo -e "  \e[1;34m[21]\e[0m SYSTEM BACKUP"
+        echo -e "  \e[1;35m[22]\e[0m DEEP JUNK CLEANER"
+        echo -e "  \e[1;36m[23]\e[0m SECURITY AUDIT"
+        echo -e "  \e[1;31m[24]\e[0m SSL CERTIFICATE MANAGER"
+        echo -e "  \e[1;32m[25]\e[0m AUTO SERVICE RESTART GUARD"
+        echo -e "  \e[1;33m[26]\e[0m NODE.JS LTS & PM2"
+        echo -e "  \e[1;34m[27]\e[0m MARIADB SERVER"
+        echo -e "  \e[1;35m[28]\e[0m AUTO REBOOT SCHEDULER"
+        echo -e "  \e[1;36m[29]\e[0m STORAGE ANALYZER"
+        echo -e "  \e[1;31m[30]\e[0m NETDATA DASHBOARD"
+        echo -e "  \e[1;32m[31]\e[0m POSTGRESQL SERVER"
+        echo -e "  \e[1;33m[32]\e[0m REDIS CACHE SERVER"
+        echo -e "  \e[1;34m[33]\e[0m MONGODB SERVER"
+        echo -e "  \e[1;35m[34]\e[0m PHPMYADMIN"
+        echo -e "  \e[1;36m[35]\e[0m SQLITE3"
+        echo -e "  \e[1;31m[36]\e[0m NGINX SERVER"
+        echo -e "  \e[1;32m[37]\e[0m APACHE2 SERVER"
+        echo -e "  \e[1;33m[38]\e[0m WIREGUARD SERVER"
+        echo -e "  \e[1;34m[39]\e[0m OPENVPN INSTALL"
+        echo -e "  \e[1;35m[40]\e[0m CLOUDFLARE WARP"
+        echo -e "  \e[1;36m[41]\e[0m RCLONE INSTALL"
+        echo -e "  \e[1;31m[42]\e[0m GIT & GITHUB CLI"
+        echo -e "  \e[1;32m[43]\e[0m GOLANG COMPILER"
+        echo -e "  \e[1;33m[44]\e[0m PYTHON 3 + PIP"
+        echo -e "  \e[1;34m[45]\e[0m RESTIC BACKUP"
+        echo -e "  \e[1;35m[46]\e[0m GLANCES MONITOR"
+        echo -e "  \e[1;36m[47]\e[0m COCKPIT DASHBOARD"
+        echo -e "  \e[1;31m[48]\e[0m SSL RENEWAL CHECK"
+        echo -e "  \e[1;32m[49]\e[0m LOGROTATE CONFIG"
+        echo -e "  \e[1;33m[50]\e[0m SYSTEM ESSENTIALS"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-50]: " choice
+        
+        case $choice in
+            1)
+                echo "Fixing SSH..."
+                passwd
+                sed -i -e 's/^#\?PermitRootLogin.*/PermitRootLogin yes/' -e 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+                systemctl restart ssh 2>/dev/null || systemctl restart sshd
+                echo "SSH access enabled."
+                read -rp "Press Enter to continue..."
+                ;;
+            2)
+                echo "Installing Cloudflared..."
+                ARCH=$(dpkg --print-architecture)
+                wget -q -O /tmp/cloudflared.deb "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${ARCH}.deb"
+                dpkg -i /tmp/cloudflared.deb
+                read -rp "Enter Cloudflare Tunnel Token: " TOKEN
+                cat > /etc/systemd/system/cloudflared.service << EOF
+[Unit]
+Description=Cloudflare Tunnel
+After=network-online.target
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=5s
+ExecStart=$(command -v cloudflared) tunnel --protocol http2 run --token ${TOKEN}
+
+[Install]
+WantedBy=multi-user.target
+EOF
+                systemctl daemon-reload
+                systemctl enable --now cloudflared
+                echo "Cloudflared installed and started."
+                read -rp "Press Enter to continue..."
+                ;;
+            3)
+                echo "Installing Tailscale..."
+                curl -fsSL https://tailscale.com/install.sh | sh
+                echo "Starting Tailscale..."
+                tailscale up
+                read -rp "Press Enter to continue..."
+                ;;
+            4)
+                echo "Installing SSHX..."
+                curl -sSf https://sshx.io/get | sh
+                echo "SSHX installed. Run: sshx"
+                read -rp "Press Enter to continue..."
+                ;;
+            5)
+                echo "Updating system..."
+                apt update && apt upgrade -y && apt autoremove -y
+                echo "System updated."
+                read -rp "Press Enter to continue..."
+                ;;
+            6)
+                echo "Installing Fastfetch..."
+                wget -qO /tmp/fastfetch.tar.gz https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-amd64.tar.gz
+                tar xf /tmp/fastfetch.tar.gz --strip-components=3 -C /usr/local/bin fastfetch-linux-amd64/usr/bin/fastfetch 2>/dev/null || true
+                echo "Fastfetch installed!"
+                fastfetch
+                read -rp "Press Enter to continue..."
+                ;;
+            7)
+                echo "========================================="
+                rainbow_text "     PTERODACTYL INSTALLER"
+                echo "========================================="
+                echo
+                echo "1) Install Pterodactyl Panel"
+                echo "2) Blueprint Installer Menu"
+                echo "3) Install Pterodactyl Wings"
+                echo
+                read -rp "Select option [1-3]: " pterodactyl_choice
+                case $pterodactyl_choice in
+                    1) bash <(curl -s https://pterodactyl-installer.se) ;;
+                    2) blueprint_menu ;;
+                    3) bash <(curl -s https://pterodactyl-installer.se/wings) ;;
+                    *) echo "Invalid option." ;;
+                esac
+                read -rp "Press Enter to continue..."
+                ;;
+            8)
+                echo "Installing Puffer Panel..."
+                git clone https://github.com/foxytouxxx/pufferpanel-install.git /tmp/pufferpanel-install
+                cd /tmp/pufferpanel-install
+                chmod +x pufferpanel.sh
+                bash pufferpanel.sh --email foxytoux@gmail.com --name foxytoux --password Fox21200 --admin
+                cd ~
+                rm -rf /tmp/pufferpanel-install
+                echo "Puffer Panel installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            9)
+                echo "Installing Docker..."
+                apt update && apt install -y docker.io
+                systemctl start docker && systemctl enable docker
+                echo "Running Windows 10 RDP Container..."
+                docker run -d --name atyro-cloud-pc --restart unless-stopped --device /dev/kvm:/dev/kvm --cap-add NET_ADMIN -p 6080:6080 -p 5900:5900 -p 3389:3389 -e VNC_PASSWORD=admin123 -e RAM=2048 -e CPU=1 -e DISK=50G -v atyro_data:/data -v atyro_iso:/iso hopingboyz/win10-ultra-lite
+                echo "Windows 10 RDP Container started!"
+                read -rp "Press Enter to continue..."
+                ;;
+            10)
+                echo "Installing Docker..."
+                apt update && apt install -y docker.io
+                systemctl start docker && systemctl enable docker
+                echo "Running Proxmox Container..."
+                docker run -d --name proxmox-vm --privileged --device /dev/kvm -p 6080:6080 -p 2026:2222 -p 8006:8006 -e RAM=25600 -e CPU=6 -e DISK=256 -e ROOT_PASS=root123 -e VNC_PASS=admin123 -v proxmox_data:/vm hopingboyz/atyro-proxmox8
+                echo "Proxmox Container started!"
+                read -rp "Press Enter to continue..."
+                ;;
+            11)
+                echo "Installing TitanCloud Theme..."
+                if [ ! -d "/var/www/pterodactyl" ]; then
+                    echo "Pterodactyl not found!"
+                    read -rp "Press Enter to continue..."
+                    continue
+                fi
+                cd /var/www/pterodactyl
+                rm -rf *
+                curl -Lo panel.tar.gz https://github.com/reviactyl/panel/releases/latest/download/panel.tar.gz
+                tar -xzvf panel.tar.gz
+                chmod -R 755 storage/* bootstrap/cache/
+                COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader
+                php artisan migrate --seed --force
+                chown -R www-data:www-data /var/www/pterodactyl/*
+                systemctl restart pteroq.service
+                echo "TitanCloud Theme installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            12)
+                echo "Systemctl Fixer..."
+                cp /etc/sysctl.conf /etc/sysctl.conf.backup
+                echo "net.ipv4.tcp_congestion_control = bbr" >> /etc/sysctl.conf
+                echo "net.core.default_qdisc = fq" >> /etc/sysctl.conf
+                sysctl -p
+                echo "System fixes applied!"
+                read -rp "Press Enter to continue..."
+                ;;
+            13)
+                clear
+                echo "========================================="
+                rainbow_text "         SYSTEM INFORMATION"
+                echo "========================================="
+                echo
+                echo "Hostname: $(hostname)"
+                echo "RAM: $(free -h | awk '/^Mem:/ {print $2}')"
+                echo "CPU: $(nproc) cores"
+                echo "Disk: $(df -h / | awk 'NR==2 {print $2}')"
+                echo "IP: $(curl -s ifconfig.me)"
+                echo
+                read -rp "Press Enter to continue..."
+                ;;
+            14)
+                echo "Checking ports..."
+                for port in 22 80 443 3306 5432 6379 27017 8080 8443 9090 25565; do
+                    if ss -tuln | grep -q ":${port} "; then
+                        echo -e "Port \033[31m${port}\033[0m : IN USE"
+                    else
+                        echo -e "Port \033[32m${port}\033[0m : AVAILABLE"
+                    fi
+                done
+                read -rp "Press Enter to continue..."
+                ;;
+            15)
+                echo "Running Speedtest..."
+                if ! command -v speedtest-cli &> /dev/null; then
+                    apt update && apt install -y speedtest-cli
+                fi
+                speedtest-cli --simple
+                read -rp "Press Enter to continue..."
+                ;;
+            16)
+                echo "Cleaning Docker..."
+                if command -v docker &> /dev/null; then
+                    docker system prune -af --volumes
+                    echo "Docker cleanup complete!"
+                else
+                    echo "Docker not installed."
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            17)
+                echo "Auto Swap Creator"
+                read -rp "Enter Swap size in GB: " swap_size
+                if [[ "$swap_size" =~ ^[0-9]+$ ]] && [ "$swap_size" -gt 0 ]; then
+                    fallocate -l "${swap_size}G" /swapfile
+                    chmod 600 /swapfile
+                    mkswap /swapfile
+                    swapon /swapfile
+                    echo '/swapfile swap swap defaults 0 0' >> /etc/fstab
+                    echo "Swap created!"
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            18)
+                echo "Configuring UFW..."
+                apt update && apt install -y ufw
+                ufw default deny incoming
+                ufw default allow outgoing
+                ufw allow 22/tcp
+                ufw allow 80/tcp
+                ufw allow 443/tcp
+                echo "y" | ufw enable
+                echo "UFW configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            19)
+                echo "Installing Fail2ban..."
+                apt update && apt install -y fail2ban
+                systemctl enable fail2ban
+                systemctl start fail2ban
+                echo "Fail2ban installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            20)
+                echo "Running VPS Benchmark..."
+                curl -sL yabs.sh | bash
+                read -rp "Press Enter to continue..."
+                ;;
+            21)
+                echo "Creating backup..."
+                mkdir -p /root/backups
+                backup_date=$(date +%Y-%m-%d_%H-%M-%s)
+                tar -czf "/root/backups/backup_${backup_date}.tar.gz" /etc /var/www /home 2>/dev/null
+                echo "Backup created!"
+                read -rp "Press Enter to continue..."
+                ;;
+            22)
+                echo "Cleaning system..."
+                apt clean -y && apt autoclean -y && apt autoremove --purge -y
+                journalctl --vacuum-time=3d
+                rm -rf /tmp/*
+                echo "System cleaned!"
+                read -rp "Press Enter to continue..."
+                ;;
+            23)
+                echo "Running Lynis Security Audit..."
+                if ! command -v lynis &> /dev/null; then
+                    apt update && apt install -y lynis
+                fi
+                lynis audit system --quick
+                read -rp "Press Enter to continue..."
+                ;;
+            24)
+                echo "Installing Certbot..."
+                apt update && apt install -y certbot
+                read -rp "Enter domain: " ssl_domain
+                if [[ -n "$ssl_domain" ]]; then
+                    certbot certonly --standalone -d "$ssl_domain"
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            25)
+                echo "Installing Monit..."
+                apt update && apt install -y monit
+                systemctl enable monit
+                systemctl start monit
+                echo "Monit installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            26)
+                echo "Installing Node.js LTS and PM2..."
+                curl -fsSL https://deb.nodesource.com/setup_lts.x | bash -
+                apt install -y nodejs
+                npm install -g pm2
+                echo "Node.js and PM2 installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            27)
+                echo "Installing MariaDB..."
+                apt update && apt install -y mariadb-server mariadb-client
+                systemctl enable mariadb
+                systemctl start mariadb
+                echo "MariaDB installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            28)
+                echo "Auto-Reboot Scheduler"
+                echo "1) Daily 2) Weekly 3) Remove"
+                read -rp "Select: " cron_choice
+                case $cron_choice in
+                    1) (crontab -l 2>/dev/null | grep -v "/sbin/reboot"; echo "0 4 * * * /sbin/reboot") | crontab - ;;
+                    2) (crontab -l 2>/dev/null | grep -v "/sbin/reboot"; echo "0 4 * * 0 /sbin/reboot") | crontab - ;;
+                    3) (crontab -l 2>/dev/null | grep -v "/sbin/reboot") | crontab - ;;
+                esac
+                read -rp "Press Enter to continue..."
+                ;;
+            29)
+                echo "Installing NCDU..."
+                apt update && apt install -y ncdu
+                ncdu /
+                read -rp "Press Enter to continue..."
+                ;;
+            30)
+                echo "Installing Netdata..."
+                wget -O /tmp/netdata-kickstart.sh https://my-netdata.io/kickstart.sh
+                sh /tmp/netdata-kickstart.sh --dont-wait
+                echo "Netdata installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            31)
+                echo "Installing PostgreSQL..."
+                apt update && apt install -y postgresql postgresql-contrib
+                systemctl enable postgresql
+                systemctl start postgresql
+                echo "PostgreSQL installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            32)
+                echo "Installing Redis..."
+                apt update && apt install -y redis-server
+                systemctl enable redis-server
+                systemctl start redis-server
+                echo "Redis installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            33)
+                echo "Installing MongoDB..."
+                apt update && apt install -y gnupg curl
+                curl -fsSL https://www.mongodb.org/static/pgp/server-7.0.asc | gpg --dearmor -o /usr/share/keyrings/mongodb-server-7.0.gpg
+                echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/7.0 multiverse" | tee /etc/apt/sources.list.d/mongodb-org-7.0.list
+                apt update && apt install -y mongodb-org
+                systemctl enable mongod
+                systemctl start mongod
+                echo "MongoDB installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            34)
+                echo "Installing phpMyAdmin..."
+                apt update && apt install -y phpmyadmin
+                echo "phpMyAdmin installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            35)
+                echo "Installing SQLite3..."
+                apt update && apt install -y sqlite3
+                echo "SQLite3 installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            36)
+                echo "Installing Nginx..."
+                apt update && apt install -y nginx
+                systemctl enable nginx
+                systemctl start nginx
+                echo "Nginx installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            37)
+                echo "Installing Apache2..."
+                apt update && apt install -y apache2
+                systemctl enable apache2
+                systemctl start apache2
+                echo "Apache2 installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            38)
+                echo "Installing WireGuard..."
+                apt update && apt install -y wireguard
+                echo "WireGuard installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            39)
+                echo "Installing OpenVPN..."
+                wget https://raw.githubusercontent.com/Nyr/openvpn-install/master/openvpn-install.sh -O /tmp/openvpn-install.sh
+                bash /tmp/openvpn-install.sh
+                read -rp "Press Enter to continue..."
+                ;;
+            40)
+                echo "Installing Cloudflare WARP..."
+                curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg | gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
+                echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ $(lsb_release -cs) main" | tee /etc/apt/sources.list.d/cloudflare-client.list
+                apt update && apt install -y cloudflare-warp
+                echo "WARP installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            41)
+                echo "Installing Rclone..."
+                curl https://rclone.org/install.sh | bash
+                echo "Rclone installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            42)
+                echo "Installing Git & GitHub CLI..."
+                apt update && apt install -y git gh
+                echo "Git and GitHub CLI installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            43)
+                echo "Installing Go..."
+                apt update && apt install -y golang-go
+                echo "Go installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            44)
+                echo "Installing Python 3..."
+                apt update && apt install -y python3 python3-pip python3-venv
+                echo "Python installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            45)
+                echo "Installing Restic..."
+                apt update && apt install -y restic
+                echo "Restic installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            46)
+                echo "Installing Glances..."
+                apt update && apt install -y glances
+                echo "Glances installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            47)
+                echo "Installing Cockpit..."
+                apt update && apt install -y cockpit
+                systemctl enable --now cockpit.socket
+                echo "Cockpit installed! Access: https://$(curl -s ifconfig.me):9090"
+                read -rp "Press Enter to continue..."
+                ;;
+            48)
+                echo "Configuring SSL Renewal..."
+                (crontab -l 2>/dev/null; echo "0 12 * * * /usr/bin/certbot renew --quiet") | crontab -
+                echo "SSL renewal configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            49)
+                echo "Configuring Logrotate..."
+                apt update && apt install -y logrotate
+                echo "Logrotate configured!"
+                read -rp "Press Enter to continue..."
+                ;;
+            50)
+                echo "Installing System Essentials..."
+                apt update && apt upgrade -y
+                apt install -y curl wget ca-certificates gnupg lsb-release git htop jq unzip zip ufw software-properties-common neofetch
+                echo "System essentials installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+            *)
+                echo "Invalid option"
+                read -rp "Press Enter to continue..."
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# BLUEPRINT SUB-MENU
+# ========================================================
+
+blueprint_menu() {
+    while true; do
+        clear
+        echo -e "\e[1;36m"
+        echo "╔═══════════════════════════════════════════════════════════════╗"
+        echo "║          🔧 BLUEPRINT INSTALLER FOR PTERODACTYL              ║"
+        echo "╚═══════════════════════════════════════════════════════════════╝"
+        echo -e "\e[0m"
+        echo
+        echo -e "  \e[1;32m[1]\e[0m INSTALL BLUEPRINT"
+        echo -e "  \e[1;31m[2]\e[0m UNINSTALL BLUEPRINT"
+        echo -e "  \e[1;33m[3]\e[0m REINSTALL BLUEPRINT"
+        echo -e "  \e[1;35m[4]\e[0m FIX BLUEPRINT ERRORS"
+        echo -e "  \e[1;36m[5]\e[0m INSTALL BLUEPRINT EXTENSIONS"
+        echo -e "  \e[1;31m[0]\e[0m BACK TO MAIN MENU"
+        echo
+        read -rp "Select option [0-5]: " blueprint_choice
+        
+        case $blueprint_choice in
+            1)
+                if [ ! -d "/var/www/pterodactyl" ]; then
+                    echo "Pterodactyl not found!"
+                    read -rp "Press Enter to continue..."
+                    continue
+                fi
+                cd /var/www/pterodactyl
+                mkdir -p /root/pterodactyl_backups
+                backup_date=$(date +%Y-%m-%d_%H-%M-%s)
+                tar -czf "/root/pterodactyl_backups/panel_backup_${backup_date}.tar.gz" . 2>/dev/null
+                curl -sSL https://raw.githubusercontent.com/BlueprintFramework/installer/master/install.sh -o /tmp/blueprint_install.sh
+                chmod +x /tmp/blueprint_install.sh
+                bash /tmp/blueprint_install.sh
+                echo "Blueprint installed!"
+                read -rp "Press Enter to continue..."
+                ;;
+            2)
+                if [ ! -d "/var/www/pterodactyl" ]; then
+                    echo "Pterodactyl not found!"
+                    read -rp "Press Enter to continue..."
+                    continue
+                fi
+                cd /var/www/pterodactyl
+                if [ -f ".blueprint" ]; then
+                    php artisan blueprint:uninstall
+                    rm -rf app/BlueprintFramework resources/views/layouts/blueprint .blueprint
+                    php artisan optimize:clear
+                    echo "Blueprint uninstalled!"
+                else
+                    echo "Blueprint not installed!"
+                fi
+                read -rp "Press Enter to continue..."
+                ;;
+            3|4|5)
+                echo "Feature coming soon..."
+                read -rp "Press Enter to continue..."
+                ;;
+            0)
+                break
+                ;;
+        esac
+    done
+}
+
+# ========================================================
+# MAIN MENU
+# ========================================================
+
+while true; do
+    rainbow_banner
+    
+    echo
+    echo -e "\e[1;36m╔══════════════════════════════════════════════════════════════════════╗\e[0m"
+    echo -e "\e[1;36m║                  🚀 TITANCLOUD MEGA TOOLKIT (1-160)                 ║\e[0m"
+    echo -e "\e[1;36m╚══════════════════════════════════════════════════════════════════════╝\e[0m"
+    echo
+    
+    echo -e "  \e[1;33m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\e[0m"
+    echo -e "  \e[1;32m[01-50]\e[0m BASIC SYSTEM TOOLS & UTILITIES"
+    echo -e "  \e[1;33m[51-60]\e[0m SYSTEM & PERFORMANCE TOOLS"
+    echo -e "  \e[1;31m[61-70]\e[0m SECURITY & HARDENING"
+    echo -e "  \e[1;34m[71-80]\e[0m BACKUP & DISASTER RECOVERY"
+    echo -e "  \e[1;35m[81-90]\e[0m CONTAINER & ORCHESTRATION"
+    echo -e "  \e[1;36m[91-100]\e[0m WEB DEVELOPMENT TOOLS"
+    echo -e "  \e[1;35m[101-110]\e[0m DATABASE MANAGEMENT"
+    echo -e "  \e[1;36m[111-120]\e[0m MONITORING & ALERTING"
+    echo -e "  \e[1;33m[121-130]\e[0m NETWORK & VPN"
+    echo -e "  \e[1;32m[131-140]\e[0m GAME SERVER MANAGEMENT"
+    echo -e "  \e[1;34m[141-150]\e[0m FILE & MEDIA TOOLS"
+    echo -e "  \e[1;35m[151-160]\e[0m AUTOMATION & PRODUCTIVITY"
+    echo -e "  \e[1;33m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\e[0m"
+    echo -e "  \e[1;31m[00]\e[0m  EXIT"
+    echo -e "\e[90m──────────────────────────────────────────────────────────────────────\e[0m"
+    echo
+    
+    read -rp "$(echo -e '\e[1;36m➜ Select an option [00-160]: \e[0m')" choice
+    
+    case $choice in
+        [1-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|50)
+            basic_tools_menu
+            ;;
+        5[1-9]|60)
+            system_performance_menu
+            ;;
+        6[1-9]|70)
+            security_hardening_menu
+            ;;
+        7[1-9]|80)
+            backup_recovery_menu
+            ;;
+        8[1-9]|90)
+            container_orchestration_menu
+            ;;
+        9[1-9]|100)
+            web_development_menu
+            ;;
+        10[1-9]|110)
+            database_management_menu
+            ;;
+        11[1-9]|120)
+            monitoring_alerting_menu
+            ;;
+        12[1-9]|130)
+            network_vpn_menu
+            ;;
+        13[1-9]|140)
+            game_server_menu
+            ;;
+        14[1-9]|150)
+            file_media_menu
+            ;;
+        15[1-9]|160)
+            automation_productivity_menu
+            ;;
+        0|00)
+            echo "Goodbye!"
+            exit 0
+            ;;
+        *)
+            echo "Invalid option"
+            read -rp "Press Enter to continue..."
+            ;;
+    esac
+done
